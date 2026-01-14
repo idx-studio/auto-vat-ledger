@@ -1,0 +1,17 @@
+# Gmail API and OAuth
+google-api-python-client>=2.100.0
+google-auth>=2.23.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+
+# Configuration
+PyYAML>=6.0.1
+
+# CLI Framework
+click>=8.1.7
+
+# Utilities
+python-dateutil>=2.8.2
+
+# Rich CLI output
+rich>=13.6.0

@@ -1,0 +1,40 @@
+# VAT Automation Configuration
+
+# Paths
+paths:
+  # Where to store downloaded receipts
+  base_folder: "~/Desktop/vat-receipts"
+  # Where OAuth credentials are stored
+  credentials_dir: "./credentials"
+
+# Gmail Accounts
+accounts:
+  - name: "primary"
+    token_file: "token_account1.json"
+    # Email address (for logging/display only, not used for auth)
+    email: "yunjae.oh@sopic.io"
+  - name: "secondary"
+    token_file: "token_account2.json"
+    email: "hyeonwoo.oh@pixpics.io"
+
+# Processing Settings
+processing:
+  # Minimum match score (0.0 - 1.0) for an email to be included
+  min_match_score: 0.3
+  # Skip emails from these senders
+  blocked_senders: []
+  # Supported attachment file types
+  attachment_types:
+    - ".pdf"
+    - ".png"
+    - ".jpg"
+    - ".jpeg"
+
+# Output Settings
+output:
+  # Date format for records
+  date_format: "%Y-%m-%d"
+  # Markdown file naming template
+  records_filename: "{year_month}_records.md"
+  # Failures log filename
+  failures_filename: "failures.md"

@@ -1,0 +1,202 @@
+# Reference Data for VAT Purchase Evidence Matching
+
+# Cost Types:
+# - R&D: Development tools, software subscriptions
+# - 서버: Cloud infrastructure, hosting, servers
+# - 마케팅: Marketing tools and services
+# - IT: IT equipment/gears (hardware)
+# - 임대료: Rent
+# - 사무실: Office supplies and expenses
+# - ETC: Everything else
+
+# Known Providers/Vendors
+providers:
+  # === Server (서버) ===
+  - name: "AWS"
+    domains: ["aws.amazon.com", "amazon.com"]
+    keywords: ["Amazon Web Services", "AWS"]
+    cost_type: "서버"
+
+  - name: "Vercel"
+    domains: ["vercel.com"]
+    keywords: ["Vercel"]
+    cost_type: "서버"
+
+  - name: "Sendgrid"
+    domains: ["sendgrid.com"]
+    keywords: ["Sendgrid", "SendGrid"]
+    cost_type: "서버"
+
+  - name: "Sentry"
+    domains: ["sentry.io"]
+    keywords: ["Sentry"]
+    cost_type: "서버"
+
+  - name: "Solapi"
+    domains: ["solapi.com"]
+    keywords: ["Solapi", "솔라피"]
+    cost_type: "서버"
+
+  - name: "Payple"
+    domains: ["payple.kr"]
+    keywords: ["Payple", "페이플"]
+    cost_type: "서버"
+
+  - name: "가비아"
+    domains: ["gabia.com"]
+    keywords: ["가비아", "Gabia"]
+    cost_type: "서버"
+
+  # === R&D ===
+  - name: "Canva"
+    domains: ["canva.com"]
+    keywords: ["Canva"]
+    cost_type: "R&D"
+
+  - name: "Adobe"
+    domains: ["adobe.com"]
+    keywords: ["Adobe", "Creative Cloud"]
+    cost_type: "R&D"
+
+  - name: "ExpressVPN"
+    domains: ["expressvpn.com"]
+    keywords: ["ExpressVPN"]
+    cost_type: "R&D"
+
+  - name: "Notion"
+    domains: ["notion.so", "notion.com"]
+    keywords: ["Notion"]
+    cost_type: "R&D"
+
+  - name: "Cursor"
+    domains: ["cursor.sh", "cursor.com"]
+    keywords: ["Cursor"]
+    cost_type: "R&D"
+
+  - name: "Github"
+    domains: ["github.com"]
+    keywords: ["GitHub", "Github"]
+    cost_type: "R&D"
+
+  - name: "OpenAI"
+    domains: ["openai.com"]
+    keywords: ["OpenAI", "ChatGPT"]
+    cost_type: "R&D"
+
+  - name: "Anthropic"
+    domains: ["anthropic.com"]
+    keywords: ["Anthropic", "Claude"]
+    cost_type: "R&D"
+
+  - name: "Veed"
+    domains: ["veed.io"]
+    keywords: ["Veed", "VEED"]
+    cost_type: "R&D"
+
+  - name: "Pixieset"
+    domains: ["pixieset.com"]
+    keywords: ["Pixieset"]
+    cost_type: "R&D"
+
+  - name: "Google"
+    domains: ["google.com"]
+    keywords: ["Google Workspace", "Google Cloud"]
+    cost_type: "R&D"
+
+  # === Office (사무실) ===
+  - name: "로컬스티치"
+    domains: ["localstitch.kr", "localstitch.com"]
+    keywords: ["로컬스티치", "LocalStitch"]
+    cost_type: "사무실"
+
+  - name: "선주상사"
+    domains: []
+    keywords: ["선주상사"]
+    cost_type: "사무실"
+
+  - name: "맥스국제운송"
+    domains: []
+    keywords: ["맥스국제운송", "맥스국제"]
+    cost_type: "사무실"
+
+  # === Marketing (마케팅) ===
+  - name: "Meta"
+    domains: ["facebook.com", "meta.com"]
+    keywords: ["Meta Ads", "Facebook Ads", "Instagram Ads"]
+    cost_type: "마케팅"
+
+  # === ETC ===
+  - name: "세무법인유한탑"
+    domains: []
+    keywords: ["세무법인유한탑", "유한탑"]
+    cost_type: "ETC"
+
+  - name: "토스페이먼츠"
+    domains: ["tosspayments.com"]
+    keywords: ["토스페이먼츠", "Toss Payments"]
+    cost_type: "ETC"
+
+  - name: "특허법인 테헤란"
+    domains: []
+    keywords: ["특허법인 테헤란", "테헤란"]
+    cost_type: "ETC"
+
+  - name: "크몽"
+    domains: ["kmong.com"]
+    keywords: ["크몽", "Kmong"]
+    cost_type: "ETC"
+
+  - name: "국세청"
+    domains: ["nts.go.kr", "hometax.go.kr"]
+    keywords: ["국세청", "전자세금계산서", "홈택스"]
+    cost_type: "ETC"
+
+# Search Keywords for Gmail queries
+keywords:
+  primary:
+    - "세금계산서"
+    - "전자세금계산서"
+    - "invoice"
+    - "receipt"
+    - "billing"
+    - "subscription"
+    - "payment confirmation"
+    - "결제"
+    - "영수증"
+    - "국세청"
+
+  secondary:
+    - "monthly statement"
+    - "order confirmation"
+    - "구독"
+    - "청구서"
+
+# Cost Type Mapping (fallback for unknown providers)
+cost_type_map:
+  default: "ETC"
+  rules:
+    - pattern: "cloud|hosting|server|aws|vercel|sentry"
+      cost_type: "서버"
+    - pattern: "github|notion|cursor|openai|anthropic|adobe|canva"
+      cost_type: "R&D"
+    - pattern: "ads|광고|marketing|마케팅|campaign|meta|facebook"
+      cost_type: "마케팅"
+    - pattern: "rent|임대|월세"
+      cost_type: "임대료"
+    - pattern: "office|사무|문구|복사"
+      cost_type: "사무실"
+    - pattern: "hardware|장비|모니터|키보드|마우스|laptop|macbook"
+      cost_type: "IT"
+
+# Amount Parsing Patterns (regex)
+amount_patterns:
+  - pattern: '(?:₩|원|KRW)\s*([\d,]+(?:\.\d{2})?)'
+    currency: "KRW"
+  - pattern: '([\d,]+)\s*원'
+    currency: "KRW"
+  - pattern: '(?:\$|USD)\s*([\d,]+(?:\.\d{2})?)'
+    currency: "USD"
+  - pattern: '(?:€|EUR)\s*([\d,]+(?:\.\d{2})?)'
+    currency: "EUR"
+  - pattern: '([\d,]+(?:\.\d{2})?)\s*(KRW|USD|EUR)'
+    currency: "detect"
