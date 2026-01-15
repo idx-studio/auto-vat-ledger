@@ -22,10 +22,11 @@ class Record:
         review_reason: Reason for manual review (if applicable).
         email_id: Gmail message ID for reference.
         account_name: Which Gmail account this came from.
+        is_placeholder: Whether this is a placeholder for manual entry.
     """
 
     id: str
-    date: date
+    date: Optional[date]
     provider: str
     cost_type: str
     description: str
@@ -36,6 +37,7 @@ class Record:
     review_reason: Optional[str] = None
     email_id: Optional[str] = None
     account_name: Optional[str] = None
+    is_placeholder: bool = False
 
     def to_markdown_row(self) -> str:
         """Convert record to a Markdown table row.
@@ -47,11 +49,20 @@ class Record:
         if self.currency and amount_str:
             amount_str = f"{amount_str} {self.currency}"
 
-        review_flag = " ⚠️" if self.needs_review else ""
+        # Handle placeholder records
+        if self.is_placeholder:
+            date_str = "-"
+            description = "📝 MANUAL ENTRY REQUIRED"
+            amount_str = "-"
+        else:
+            date_str = self.date.isoformat() if self.date else "-"
+            description = self.description
+            if self.needs_review:
+                description += " ⚠️"
 
         return (
-            f"| {self.id} | {self.date.isoformat()} | {self.provider} | "
-            f"{self.cost_type} | {self.description}{review_flag} | {amount_str} |"
+            f"| {self.id} | {date_str} | {self.provider} | "
+            f"{self.cost_type} | {description} | {amount_str} |"
         )
 
     @staticmethod

@@ -116,15 +116,25 @@ class CostTypeRule:
 
 
 @dataclass
+class ExpectedProvider:
+    """Expected monthly provider that may not send email invoices."""
+
+    name: str
+    cost_type: str
+
+
+@dataclass
 class ReferenceData:
     """Reference data for email matching."""
 
     providers: list[ProviderConfig]
     keywords_primary: list[str]
     keywords_secondary: list[str]
+    negative_keywords: list[str]
     cost_type_default: str
     cost_type_rules: list[CostTypeRule]
     amount_patterns: list[AmountPattern]
+    expected_monthly_providers: list[ExpectedProvider]
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ReferenceData":
@@ -143,6 +153,9 @@ class ReferenceData:
         keywords_primary = keywords.get("primary", [])
         keywords_secondary = keywords.get("secondary", [])
 
+        # Load negative keywords
+        negative_keywords = data.get("negative_keywords", [])
+
         cost_type_map = data.get("cost_type_map", {})
         cost_type_default = cost_type_map.get("default", "Uncategorized")
         cost_type_rules = [
@@ -155,13 +168,20 @@ class ReferenceData:
             for p in data.get("amount_patterns", [])
         ]
 
+        expected_monthly_providers = [
+            ExpectedProvider(name=p["name"], cost_type=p["cost_type"])
+            for p in data.get("expected_monthly_providers", [])
+        ]
+
         return cls(
             providers=providers,
             keywords_primary=keywords_primary,
             keywords_secondary=keywords_secondary,
+            negative_keywords=negative_keywords,
             cost_type_default=cost_type_default,
             cost_type_rules=cost_type_rules,
             amount_patterns=amount_patterns,
+            expected_monthly_providers=expected_monthly_providers,
         )
 
     def get_all_keywords(self) -> list[str]:

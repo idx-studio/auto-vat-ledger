@@ -22,6 +22,7 @@ class MatchResult:
         is_new_provider: Whether this is an unknown/new provider.
         sender_domain: Sender's domain for new provider tracking.
         sender_email: Full sender email address.
+        rejected_reason: Reason if rejected (for debugging).
     """
 
     is_match: bool
@@ -32,6 +33,7 @@ class MatchResult:
     is_new_provider: bool = False
     sender_domain: str = ""
     sender_email: str = ""
+    rejected_reason: Optional[str] = None
 
     def __post_init__(self):
         if self.matched_keywords is None:
@@ -79,6 +81,25 @@ class EmailMatcher:
 
         return None
 
+    def _check_negative_keywords(self, email: EmailData) -> Optional[str]:
+        """Check if email contains negative keywords.
+
+        Args:
+            email: Email data to check.
+
+        Returns:
+            Matched negative keyword if found, None otherwise.
+        """
+        subject_lower = email.subject.lower()
+        body_lower = email.body_text.lower()
+        content = f"{subject_lower} {body_lower}"
+
+        for neg_keyword in self.ref_data.negative_keywords:
+            if neg_keyword.lower() in content:
+                return neg_keyword
+
+        return None
+
     def _calculate_keyword_score(self, email: EmailData) -> tuple[float, list[str]]:
         """Calculate keyword match score.
 
@@ -109,9 +130,9 @@ class EmailMatcher:
                 matched.append(keyword)
 
         # Calculate score
-        # Primary keywords: 0.2 each (max 0.8)
+        # Primary keywords: 0.25 each (max 0.75)
         # Secondary keywords: 0.1 each (max 0.2)
-        score = min(primary_matches * 0.2, 0.8) + min(secondary_matches * 0.1, 0.2)
+        score = min(primary_matches * 0.25, 0.75) + min(secondary_matches * 0.1, 0.2)
 
         return min(score, 1.0), matched
 
@@ -148,6 +169,17 @@ class EmailMatcher:
         Returns:
             MatchResult with match details.
         """
+        # Check for negative keywords first (early rejection)
+        neg_keyword = self._check_negative_keywords(email)
+        if neg_keyword:
+            return MatchResult(
+                is_match=False,
+                score=0.0,
+                rejected_reason=f"Negative keyword: {neg_keyword}",
+                sender_domain=email.sender_domain,
+                sender_email=email.sender,
+            )
+
         # Try to match provider
         provider = self._match_provider(email)
         provider_name = provider.name if provider else None
@@ -155,16 +187,36 @@ class EmailMatcher:
         # Calculate keyword score
         keyword_score, matched_keywords = self._calculate_keyword_score(email)
 
-        # Provider match adds to score
+        # Start with keyword score
         score = keyword_score
+
+        # Provider match adds to score
         if provider:
             score = min(score + 0.3, 1.0)
+
+        # Attachment bonus: emails with PDF attachments are more likely invoices
+        if email.has_attachments:
+            pdf_count = len(email.pdf_attachments)
+            if pdf_count > 0:
+                score = min(score + 0.2, 1.0)  # PDF attachment bonus
+            else:
+                score = min(score + 0.1, 1.0)  # Any attachment bonus
+
+        # Penalty for no attachments (unless from known provider)
+        # Unknown providers without attachments are likely not invoices
+        if not provider and not email.has_attachments:
+            score = max(score - 0.2, 0.0)
 
         # Determine cost type
         cost_type = self._determine_cost_type(email, provider)
 
         # Check if it's a match
         is_match = score >= self.min_score
+
+        # Additional filter: if no provider and no attachments, require higher score
+        if is_match and not provider and not email.has_attachments:
+            if score < 0.5:
+                is_match = False
 
         # Determine if this is a new/unknown provider
         # A new provider is when we have a keyword match but no known provider
@@ -196,6 +248,7 @@ class EmailMatcher:
             List of (email, match_result) tuples for matches only.
         """
         matches = []
+        rejected_count = 0
 
         for email in emails:
             result = self.match(email)
@@ -205,6 +258,14 @@ class EmailMatcher:
                     f"Matched: {email.subject[:50]}... "
                     f"(score={result.score:.2f}, provider={result.provider})"
                 )
+            elif result.rejected_reason:
+                rejected_count += 1
+                self.logger.debug(
+                    f"Rejected: {email.subject[:40]}... ({result.rejected_reason})"
+                )
 
-        self.logger.info(f"Matched {len(matches)} of {len(emails)} emails")
+        self.logger.info(
+            f"Matched {len(matches)} of {len(emails)} emails "
+            f"({rejected_count} rejected by negative keywords)"
+        )
         return matches

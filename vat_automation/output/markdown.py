@@ -59,10 +59,17 @@ class MarkdownGenerator:
         lines.append(f"Total records: {len(records)}")
 
         # Add legend for review flags
-        review_count = sum(1 for r in records if r.needs_review)
+        review_count = sum(1 for r in records if r.needs_review and not r.is_placeholder)
+        placeholder_count = sum(1 for r in records if r.is_placeholder)
+
         if review_count > 0:
             lines.append("")
             lines.append(f"⚠️ Items needing review: {review_count}")
+
+        if placeholder_count > 0:
+            lines.append("")
+            lines.append(f"📝 Manual entry required: {placeholder_count}")
+            lines.append("   (Please download invoices manually and fill in details)")
 
         # Add new providers section
         if new_providers:

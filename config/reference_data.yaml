@@ -47,6 +47,16 @@ providers:
     keywords: ["가비아", "Gabia"]
     cost_type: "서버"
 
+  - name: "Cloudflare"
+    domains: ["cloudflare.com", "notify.cloudflare.com"]
+    keywords: ["Cloudflare"]
+    cost_type: "서버"
+
+  - name: "Expo"
+    domains: ["expo.dev", "expo.io"]
+    keywords: ["Expo", "650 Industries"]
+    cost_type: "서버"
+
   # === R&D ===
   - name: "Canva"
     domains: ["canva.com"]
@@ -103,6 +113,16 @@ providers:
     keywords: ["Google Workspace", "Google Cloud"]
     cost_type: "R&D"
 
+  - name: "Channel.io"
+    domains: ["channel.io"]
+    keywords: ["Channel", "채널톡"]
+    cost_type: "R&D"
+
+  - name: "NicePay"
+    domains: ["nicepg.co.kr", "nicepay.co.kr"]
+    keywords: ["NicePay", "나이스페이", "NICE"]
+    cost_type: "서버"
+
   # === Office (사무실) ===
   - name: "로컬스티치"
     domains: ["localstitch.kr", "localstitch.com"]
@@ -148,28 +168,92 @@ providers:
 
   - name: "국세청"
     domains: ["nts.go.kr", "hometax.go.kr"]
-    keywords: ["국세청", "전자세금계산서", "홈택스"]
+    keywords: ["국세청", "홈택스"]
     cost_type: "ETC"
 
-# Search Keywords for Gmail queries
+# Search Keywords for Gmail queries (used for initial Gmail search)
 keywords:
+  # Strong signals - these are actual invoice/receipt keywords
   primary:
     - "세금계산서"
     - "전자세금계산서"
     - "invoice"
     - "receipt"
-    - "billing"
-    - "subscription"
-    - "payment confirmation"
-    - "결제"
     - "영수증"
-    - "국세청"
+    - "Payment Receipt"
+    - "Your receipt from"
+    - "결제 내역"
+    - "결제가 완료"
+    - "결제 완료"
+    - "인보이스"
+    - "인보이스가 발행"
+    - "new invoice from"
 
+  # Weaker signals - need additional context
   secondary:
-    - "monthly statement"
-    - "order confirmation"
-    - "구독"
     - "청구서"
+    - "monthly statement"
+
+# Negative keywords - emails containing these are likely NOT invoices
+negative_keywords:
+  # Subscription status (not invoices)
+  - "Subscription Confirmation"
+  - "subscription will renew"
+  - "subscription has ended"
+  - "will renew soon"
+
+  # Error/problem notifications
+  - "문제가 있었습니다"
+  - "처리 중에 문제"
+  - "failed"
+  - "오류"
+
+  # Review/approval notifications
+  - "검수 반려"
+  - "검수 알림"
+  - "검수 완료"
+
+  # Guides and announcements
+  - "안내드립니다"
+  - "안내해 드립니다"
+  - "운영 기준 변경"
+  - "서비스 오픈 안내"
+  - "정식 오픈 안내"
+
+  # Updates and newsletters
+  - "업데이트"
+  - "월간 업데이트"
+  - "Newsletter"
+  - "뉴스레터"
+
+  # Marketing
+  - "경험해 보세요"
+  - "프로모션"
+  - "할인"
+
+  # Account notifications
+  - "가입 안내"
+  - "가입 신청"
+  - "비밀번호"
+  - "로그인"
+
+  # Support/inquiry emails (not invoices)
+  - "변경 문의"
+  - "법인사업자로 변경"
+  - "문의드립니다"
+  - "문의 드립니다"
+
+  # Cancellations and refunds (handled separately)
+  - "취소하신 내역"
+  - "취소 완료"
+  - "환불 완료"
+
+  # Payment setup (not actual receipts)
+  - "가상계좌를 확인"
+  - "입금 안내"
+
+  # Tax exemption (not invoices)
+  - "면세 거래"
 
 # Cost Type Mapping (fallback for unknown providers)
 cost_type_map:
@@ -200,3 +284,16 @@ amount_patterns:
     currency: "EUR"
   - pattern: '([\d,]+(?:\.\d{2})?)\s*(KRW|USD|EUR)'
     currency: "detect"
+
+# Expected Monthly Providers
+# Providers that should have invoices each month but may not send email notifications.
+# Placeholder records will be created for these if no email is found.
+expected_monthly_providers:
+  - name: "Notion"
+    cost_type: "R&D"
+  - name: "Cursor"
+    cost_type: "R&D"
+  - name: "OpenAI"
+    cost_type: "R&D"
+  - name: "Meta"
+    cost_type: "마케팅"

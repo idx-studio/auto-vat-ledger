@@ -40,6 +40,7 @@ class ProcessingStats:
     records_created: int = 0
     needs_review: int = 0
     new_providers: int = 0
+    placeholders_created: int = 0
 
 
 @dataclass
@@ -349,6 +350,36 @@ class VATProcessor:
             new_providers_list = list(new_providers_map.values())
             result.stats.new_providers = len(new_providers_list)
 
+            # Create placeholder records for expected providers not found
+            found_providers = {r.provider.lower() for r in result.records}
+            for expected in self.ref_data.expected_monthly_providers:
+                if expected.name.lower() not in found_providers:
+                    # Create placeholder record
+                    placeholder_id = generate_record_id(year_month, sequence)
+                    placeholder = Record(
+                        id=placeholder_id,
+                        date=None,
+                        provider=expected.name,
+                        cost_type=expected.cost_type,
+                        description="",
+                        needs_review=True,
+                        review_reason="No email found - please add invoice manually",
+                        is_placeholder=True,
+                    )
+                    result.records.append(placeholder)
+                    result.stats.placeholders_created += 1
+                    result.stats.needs_review += 1
+
+                    # Create folder for placeholder
+                    self.folder_manager.ensure_record_folder(year_month, placeholder_id)
+
+                    sequence += 1
+
+            if result.stats.placeholders_created > 0:
+                self.console.print(
+                    f"[cyan]Created {result.stats.placeholders_created} placeholder(s) for expected providers[/cyan]"
+                )
+
             # Auto-add new providers to reference_data.yaml
             if new_providers_list and not self.dry_run:
                 ref_path = Path(__file__).parent.parent / "config" / "reference_data.yaml"
@@ -387,6 +418,10 @@ class VATProcessor:
             self.console.print(
                 f"  Attachments downloaded: {result.stats.attachments_downloaded}"
             )
+            if result.stats.placeholders_created > 0:
+                self.console.print(
+                    f"  [cyan]Placeholders (manual entry): {result.stats.placeholders_created}[/cyan]"
+                )
             if result.stats.needs_review > 0:
                 self.console.print(
                     f"  [yellow]Needs review: {result.stats.needs_review}[/yellow]"

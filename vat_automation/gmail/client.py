@@ -49,6 +49,7 @@ class GmailClient:
         year_month: str,
         keywords: list[str],
         blocked_senders: list[str] | None = None,
+        provider_domains: list[str] | None = None,
     ) -> str:
         """Build Gmail search query for purchase evidence.
 
@@ -56,6 +57,7 @@ class GmailClient:
             year_month: Target month in YYYY-MM format.
             keywords: List of keywords to search for.
             blocked_senders: List of sender emails to exclude.
+            provider_domains: List of provider domains to search by sender.
 
         Returns:
             Gmail search query string.
@@ -79,10 +81,23 @@ class GmailClient:
         query_parts.append(f"after:{start_date.strftime('%Y/%m/%d')}")
         query_parts.append(f"before:{end_date.strftime('%Y/%m/%d')}")
 
+        # Build combined search: keywords OR provider domains
+        search_conditions = []
+
         # Keywords (OR combined)
         if keywords:
             keyword_query = " OR ".join(f'"{kw}"' for kw in keywords)
-            query_parts.append(f"({keyword_query})")
+            search_conditions.append(f"({keyword_query})")
+
+        # Provider domains (OR combined) - search by sender domain
+        if provider_domains:
+            domain_query = " OR ".join(f"from:{domain}" for domain in provider_domains)
+            search_conditions.append(f"({domain_query})")
+
+        # Combine keywords and domains with OR
+        if search_conditions:
+            combined = " OR ".join(search_conditions)
+            query_parts.append(f"({combined})")
 
         # Exclude blocked senders
         if blocked_senders:
@@ -213,5 +228,10 @@ class GmailClient:
             List of message metadata dicts.
         """
         keywords = ref_data.get_all_keywords()
-        query = self.build_search_query(year_month, keywords, blocked_senders)
+
+        # Don't use domain search - it's too broad
+        # Keywords alone should find invoices from known providers
+        query = self.build_search_query(
+            year_month, keywords, blocked_senders, provider_domains=None
+        )
         return self.search_messages(query, max_results)
